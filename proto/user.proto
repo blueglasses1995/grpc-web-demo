@@ -1,0 +1,116 @@
+syntax = "proto3";
+
+package example.user.v1;
+
+option go_package = "github.com/blueglasses1995/grpc-web-demo/gen/go/user/v1;userv1";
+option java_package = "com.example.user.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/empty.proto";
+
+// ユーザーサービス - Unary RPC パターンのデモ
+service UserService {
+  // ユーザー取得（認証・エラーハンドリングのデモ）
+  rpc GetUser(GetUserRequest) returns (User);
+
+  // ユーザー一覧取得
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+
+  // ユーザー作成（バリデーション・詳細エラーのデモ）
+  rpc CreateUser(CreateUserRequest) returns (User);
+
+  // ユーザー更新
+  rpc UpdateUser(UpdateUserRequest) returns (User);
+
+  // ユーザー削除
+  rpc DeleteUser(DeleteUserRequest) returns (google.protobuf.Empty);
+
+  // 認証（トークン発行）
+  rpc Authenticate(AuthRequest) returns (AuthResponse);
+}
+
+// ユーザーモデル
+message User {
+  int32 id = 1;
+  string username = 2;
+  string email = 3;
+  string full_name = 4;
+  UserStatus status = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  UserRole role = 8;
+}
+
+// ユーザーステータス
+enum UserStatus {
+  USER_STATUS_UNSPECIFIED = 0;
+  USER_STATUS_ACTIVE = 1;
+  USER_STATUS_INACTIVE = 2;
+  USER_STATUS_SUSPENDED = 3;
+}
+
+// ユーザーロール
+enum UserRole {
+  USER_ROLE_UNSPECIFIED = 0;
+  USER_ROLE_USER = 1;
+  USER_ROLE_ADMIN = 2;
+  USER_ROLE_MODERATOR = 3;
+}
+
+// GetUser リクエスト
+message GetUserRequest {
+  int32 user_id = 1;
+}
+
+// ListUsers リクエスト
+message ListUsersRequest {
+  int32 page_size = 1;  // ページサイズ（デフォルト: 10）
+  int32 page = 2;       // ページ番号（1始まり）
+  UserStatus status = 3; // フィルタ（オプション）
+}
+
+// ListUsers レスポンス
+message ListUsersResponse {
+  repeated User users = 1;
+  int32 total_count = 2;
+  int32 page = 3;
+  int32 page_size = 4;
+}
+
+// CreateUser リクエスト
+message CreateUserRequest {
+  string username = 1;
+  string email = 2;
+  string full_name = 3;
+  string password = 4;
+  UserRole role = 5;
+}
+
+// UpdateUser リクエスト
+message UpdateUserRequest {
+  int32 user_id = 1;
+  string email = 2;
+  string full_name = 3;
+  UserStatus status = 4;
+  UserRole role = 5;
+}
+
+// DeleteUser リクエスト
+message DeleteUserRequest {
+  int32 user_id = 1;
+}
+
+// 認証リクエスト
+message AuthRequest {
+  string username = 1;
+  string password = 2;
+}
+
+// 認証レスポンス
+message AuthResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_in = 3;  // 秒単位
+  User user = 4;
+}

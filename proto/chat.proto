@@ -1,0 +1,109 @@
+syntax = "proto3";
+
+package example.chat.v1;
+
+option go_package = "github.com/blueglasses1995/grpc-web-demo/gen/go/chat/v1;chatv1";
+option java_package = "com.example.chat.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+
+// チャットサービス - Bidirectional Streaming RPC パターンのデモ
+service ChatService {
+  // リアルタイムチャット（Bidirectional Streaming）
+  rpc Chat(stream ChatMessage) returns (stream ChatMessage);
+
+  // チャットルーム一覧取得
+  rpc ListRooms(ListRoomsRequest) returns (ListRoomsResponse);
+
+  // チャットルーム作成
+  rpc CreateRoom(CreateRoomRequest) returns (ChatRoom);
+
+  // チャットルームに参加
+  rpc JoinRoom(JoinRoomRequest) returns (stream ChatMessage);
+
+  // チャット履歴取得
+  rpc GetChatHistory(GetChatHistoryRequest) returns (GetChatHistoryResponse);
+}
+
+// チャットメッセージ
+message ChatMessage {
+  string message_id = 1;
+  int32 room_id = 2;
+  int32 user_id = 3;
+  string username = 4;
+  string content = 5;
+  MessageType type = 6;
+  google.protobuf.Timestamp timestamp = 7;
+  map<string, string> metadata = 8;  // 追加メタデータ
+}
+
+// メッセージタイプ
+enum MessageType {
+  MESSAGE_TYPE_UNSPECIFIED = 0;
+  MESSAGE_TYPE_TEXT = 1;
+  MESSAGE_TYPE_IMAGE = 2;
+  MESSAGE_TYPE_FILE = 3;
+  MESSAGE_TYPE_SYSTEM = 4;      // システムメッセージ
+  MESSAGE_TYPE_JOIN = 5;        // ユーザー参加通知
+  MESSAGE_TYPE_LEAVE = 6;       // ユーザー退出通知
+}
+
+// チャットルーム
+message ChatRoom {
+  int32 room_id = 1;
+  string name = 2;
+  string description = 3;
+  int32 member_count = 4;
+  RoomType type = 5;
+  google.protobuf.Timestamp created_at = 6;
+  int32 creator_id = 7;
+}
+
+// ルームタイプ
+enum RoomType {
+  ROOM_TYPE_UNSPECIFIED = 0;
+  ROOM_TYPE_PUBLIC = 1;
+  ROOM_TYPE_PRIVATE = 2;
+  ROOM_TYPE_DIRECT = 3;  // 1対1
+}
+
+// ListRooms リクエスト
+message ListRoomsRequest {
+  RoomType type = 1;
+  int32 page_size = 2;
+  int32 page = 3;
+}
+
+// ListRooms レスポンス
+message ListRoomsResponse {
+  repeated ChatRoom rooms = 1;
+  int32 total_count = 2;
+}
+
+// CreateRoom リクエスト
+message CreateRoomRequest {
+  string name = 1;
+  string description = 2;
+  RoomType type = 3;
+  int32 creator_id = 4;
+}
+
+// JoinRoom リクエスト
+message JoinRoomRequest {
+  int32 room_id = 1;
+  int32 user_id = 2;
+}
+
+// GetChatHistory リクエスト
+message GetChatHistoryRequest {
+  int32 room_id = 1;
+  int32 limit = 2;
+  google.protobuf.Timestamp before = 3;  // この時刻より前のメッセージ
+}
+
+// GetChatHistory レスポンス
+message GetChatHistoryResponse {
+  repeated ChatMessage messages = 1;
+  bool has_more = 2;
+}

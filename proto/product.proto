@@ -1,0 +1,134 @@
+syntax = "proto3";
+
+package example.product.v1;
+
+option go_package = "github.com/blueglasses1995/grpc-web-demo/gen/go/product/v1;productv1";
+option java_package = "com.example.product.v1";
+option java_multiple_files = true;
+
+import "google/protobuf/timestamp.proto";
+
+// 商品サービス - Server Streaming RPC パターンのデモ
+service ProductService {
+  // 商品取得（Unary）
+  rpc GetProduct(GetProductRequest) returns (Product);
+
+  // 商品一覧をストリーミング（Server Streaming）
+  // 大量のデータを効率的に送信
+  rpc ListProducts(ListProductsRequest) returns (stream Product);
+
+  // 商品検索（Server Streaming）
+  rpc SearchProducts(SearchProductsRequest) returns (stream Product);
+
+  // 商品作成
+  rpc CreateProduct(CreateProductRequest) returns (Product);
+
+  // 商品更新
+  rpc UpdateProduct(UpdateProductRequest) returns (Product);
+
+  // 在庫更新
+  rpc UpdateStock(UpdateStockRequest) returns (Product);
+}
+
+// 商品モデル
+message Product {
+  int32 id = 1;
+  string name = 2;
+  string description = 3;
+  double price = 4;
+  int32 stock = 5;
+  ProductCategory category = 6;
+  repeated string tags = 7;
+  repeated string image_urls = 8;
+  ProductStatus status = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  Seller seller = 12;
+}
+
+// カテゴリ
+enum ProductCategory {
+  PRODUCT_CATEGORY_UNSPECIFIED = 0;
+  PRODUCT_CATEGORY_ELECTRONICS = 1;
+  PRODUCT_CATEGORY_CLOTHING = 2;
+  PRODUCT_CATEGORY_BOOKS = 3;
+  PRODUCT_CATEGORY_HOME = 4;
+  PRODUCT_CATEGORY_SPORTS = 5;
+  PRODUCT_CATEGORY_TOYS = 6;
+  PRODUCT_CATEGORY_FOOD = 7;
+}
+
+// 商品ステータス
+enum ProductStatus {
+  PRODUCT_STATUS_UNSPECIFIED = 0;
+  PRODUCT_STATUS_AVAILABLE = 1;
+  PRODUCT_STATUS_OUT_OF_STOCK = 2;
+  PRODUCT_STATUS_DISCONTINUED = 3;
+}
+
+// 販売者情報
+message Seller {
+  int32 id = 1;
+  string name = 2;
+  double rating = 3;  // 0.0-5.0
+}
+
+// GetProduct リクエスト
+message GetProductRequest {
+  int32 product_id = 1;
+}
+
+// ListProducts リクエスト（Server Streaming）
+message ListProductsRequest {
+  ProductCategory category = 1;  // フィルタ（オプション）
+  double min_price = 2;          // 最小価格（オプション）
+  double max_price = 3;          // 最大価格（オプション）
+  bool in_stock_only = 4;        // 在庫ありのみ
+  SortOrder sort_order = 5;
+  int32 limit = 6;               // 最大件数
+}
+
+// ソート順
+enum SortOrder {
+  SORT_ORDER_UNSPECIFIED = 0;
+  SORT_ORDER_PRICE_ASC = 1;    // 価格昇順
+  SORT_ORDER_PRICE_DESC = 2;   // 価格降順
+  SORT_ORDER_NEWEST = 3;       // 新しい順
+  SORT_ORDER_POPULAR = 4;      // 人気順
+}
+
+// SearchProducts リクエスト
+message SearchProductsRequest {
+  string query = 1;              // 検索クエリ
+  ProductCategory category = 2;  // カテゴリフィルタ
+  int32 limit = 3;
+}
+
+// CreateProduct リクエスト
+message CreateProductRequest {
+  string name = 1;
+  string description = 2;
+  double price = 3;
+  int32 stock = 4;
+  ProductCategory category = 5;
+  repeated string tags = 6;
+  repeated string image_urls = 7;
+  int32 seller_id = 8;
+}
+
+// UpdateProduct リクエスト
+message UpdateProductRequest {
+  int32 product_id = 1;
+  string name = 2;
+  string description = 3;
+  double price = 4;
+  ProductCategory category = 5;
+  repeated string tags = 6;
+  ProductStatus status = 7;
+}
+
+// UpdateStock リクエスト
+message UpdateStockRequest {
+  int32 product_id = 1;
+  int32 stock_delta = 2;  // 増減量（負数で減少）
+}

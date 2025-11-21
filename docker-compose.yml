@@ -1,0 +1,85 @@
+version: '3.8'
+
+services:
+  # Envoy Proxy - gRPC-Web Gateway
+  envoy:
+    image: envoyproxy/envoy:v1.28-latest
+    container_name: grpc-web-envoy
+    ports:
+      - "8080:8080"  # gRPC-Web endpoint
+      - "9901:9901"  # Envoy admin
+    volumes:
+      - ./envoy/envoy.yaml:/etc/envoy/envoy.yaml
+    command: /usr/local/bin/envoy -c /etc/envoy/envoy.yaml
+    networks:
+      - grpc-network
+    depends_on:
+      - go-service
+      - python-service
+      - ts-service
+
+  # Go Service - User Service
+  go-service:
+    build:
+      context: ./services/go-service
+      dockerfile: Dockerfile
+    container_name: grpc-go-service
+    ports:
+      - "50051:50051"
+    environment:
+      - PORT=50051
+    networks:
+      - grpc-network
+    volumes:
+      - ./gen:/app/gen  # Mount generated proto files
+
+  # Python Service - Product Service
+  python-service:
+    build:
+      context: ./services/python-service
+      dockerfile: Dockerfile
+    container_name: grpc-python-service
+    ports:
+      - "50052:50052"
+    environment:
+      - PORT=50052
+      - PYTHONUNBUFFERED=1
+    networks:
+      - grpc-network
+    volumes:
+      - ./gen:/app/gen  # Mount generated proto files
+
+  # TypeScript Service - Chat Service
+  ts-service:
+    build:
+      context: ./services/ts-service
+      dockerfile: Dockerfile
+    container_name: grpc-ts-service
+    ports:
+      - "50053:50053"
+    environment:
+      - PORT=50053
+      - NODE_ENV=production
+    networks:
+      - grpc-network
+    volumes:
+      - ./proto:/app/proto  # Mount proto files
+
+  # React Frontend (optional - can be run separately)
+  # frontend:
+  #   build:
+  #     context: ./frontend
+  #     dockerfile: Dockerfile
+  #   container_name: grpc-web-frontend
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     - REACT_APP_GRPC_WEB_URL=http://localhost:8080
+  #   networks:
+  #     - grpc-network
+  #   depends_on:
+  #     - envoy
+
+networks:
+  grpc-network:
+    driver: bridge
